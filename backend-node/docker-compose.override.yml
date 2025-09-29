@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  # Development override for backend
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://marketplace_user:marketplace_password@postgres:5432/marketplace_db?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: dev-jwt-secret-key
+      JWT_EXPIRES_IN: 15m
+      JWT_REFRESH_SECRET: dev-refresh-secret-key
+      JWT_REFRESH_EXPIRES_IN: 7d
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin123
+      AWS_REGION: us-east-1
+      AWS_S3_ENDPOINT: http://minio:9000
+      AWS_S3_BUCKET: marketplace-files
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3001,http://localhost:5173
+      RATE_LIMIT_TTL: 60
+      RATE_LIMIT_LIMIT: 1000
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - ./uploads:/app/uploads
+    command: npm run start:dev
+    ports:
+      - "3000:3000"
+      - "9229:9229" # Debug port
+

@@ -1,0 +1,1124 @@
+openapi: 3.0.3
+info:
+  title: Marketplace API
+  description: API for marketplace services platform
+  version: 1.0.0
+  contact:
+    name: Marketplace Team
+    email: contact@marketplace.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000
+    description: Development server
+  - url: https://api.marketplace.com
+    description: Production server
+
+paths:
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register a new user
+      description: Create a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: "john@example.com"
+              password: "password123"
+              name: "John Doe"
+              role: "CLIENT"
+              phone: "+1234567890"
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login user
+      description: Authenticate user and return tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: "john@example.com"
+              password: "password123"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: Get current user profile
+      description: Retrieve the current authenticated user's profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/services:
+    get:
+      tags:
+        - Services
+      summary: Search services
+      description: Search and filter services
+      parameters:
+        - name: q
+          in: query
+          description: Search query
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: Service category
+          schema:
+            type: string
+        - name: lat
+          in: query
+          description: Latitude for location-based search
+          schema:
+            type: number
+        - name: lng
+          in: query
+          description: Longitude for location-based search
+          schema:
+            type: number
+        - name: radius
+          in: query
+          description: Search radius in kilometers
+          schema:
+            type: number
+        - name: page
+          in: query
+          description: Page number
+          schema:
+            type: integer
+            default: 1
+        - name: perPage
+          in: query
+          description: Items per page
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Services retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicesResponse'
+
+    post:
+      tags:
+        - Services
+      summary: Create a new service
+      description: Create a new service (Provider only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateServiceRequest'
+      responses:
+        '201':
+          description: Service created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - Provider role required
+
+  /api/v1/services/{id}:
+    get:
+      tags:
+        - Services
+      summary: Get service by ID
+      description: Retrieve a specific service by its ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Service ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Service retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+        '404':
+          description: Service not found
+
+    patch:
+      tags:
+        - Services
+      summary: Update service
+      description: Update a service (Provider only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Service ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateServiceRequest'
+      responses:
+        '200':
+          description: Service updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Service not found
+
+    delete:
+      tags:
+        - Services
+      summary: Delete service
+      description: Delete a service (Provider only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Service ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Service deleted successfully
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Service not found
+
+  /api/v1/bookings:
+    get:
+      tags:
+        - Bookings
+      summary: Get user bookings
+      description: Retrieve bookings for the current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Bookings retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+
+    post:
+      tags:
+        - Bookings
+      summary: Create a new booking
+      description: Create a new booking request
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
+      responses:
+        '201':
+          description: Booking created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+
+  /api/v1/bookings/{id}:
+    get:
+      tags:
+        - Bookings
+      summary: Get booking by ID
+      description: Retrieve a specific booking by its ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Booking retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Booking not found
+
+  /api/v1/bookings/{id}/accept:
+    put:
+      tags:
+        - Bookings
+      summary: Accept booking
+      description: Accept a booking request (Provider only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Booking accepted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Booking not found
+
+  /api/v1/bookings/{id}/decline:
+    put:
+      tags:
+        - Bookings
+      summary: Decline booking
+      description: Decline a booking request (Provider only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Booking declined successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Booking not found
+
+  /api/v1/bookings/{id}/complete:
+    put:
+      tags:
+        - Bookings
+      summary: Complete booking
+      description: Mark a booking as completed (Provider only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Booking completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Booking not found
+
+  /api/v1/bookings/{id}/messages:
+    get:
+      tags:
+        - Chat
+      summary: Get booking messages
+      description: Retrieve messages for a specific booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Messages retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Booking not found
+
+    post:
+      tags:
+        - Chat
+      summary: Send message
+      description: Send a message in a booking chat
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '201':
+          description: Message sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Booking not found
+
+  /api/v1/payments/initiate:
+    post:
+      tags:
+        - Payments
+      summary: Initiate payment
+      description: Initiate payment for a booking
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiatePaymentRequest'
+      responses:
+        '201':
+          description: Payment initiated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+
+  /api/v1/payments/webhook:
+    post:
+      tags:
+        - Payments
+      summary: Payment webhook
+      description: Handle payment provider webhooks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Webhook processed successfully
+        '400':
+          description: Invalid webhook
+
+  /api/v1/admin/users:
+    get:
+      tags:
+        - Admin
+      summary: Get all users
+      description: Retrieve all users (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          schema:
+            type: integer
+            default: 1
+        - name: perPage
+          in: query
+          description: Items per page
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Users retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - Admin role required
+
+  /api/v1/admin/users/{id}/ban:
+    put:
+      tags:
+        - Admin
+      summary: Ban user
+      description: Ban a user account (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: User ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User banned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - Admin role required
+        '404':
+          description: User not found
+
+  /api/v1/admin/stats:
+    get:
+      tags:
+        - Admin
+      summary: Get platform statistics
+      description: Retrieve platform statistics (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatsResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - Admin role required
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - name
+        - role
+      properties:
+        email:
+          type: string
+          format: email
+          example: "john@example.com"
+        password:
+          type: string
+          minLength: 6
+          example: "password123"
+        name:
+          type: string
+          example: "John Doe"
+        role:
+          type: string
+          enum: [CLIENT, PROVIDER]
+          example: "CLIENT"
+        phone:
+          type: string
+          example: "+1234567890"
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: "john@example.com"
+        password:
+          type: string
+          example: "password123"
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        accessToken:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refreshToken:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "user_123"
+        email:
+          type: string
+          example: "john@example.com"
+        name:
+          type: string
+          example: "John Doe"
+        role:
+          type: string
+          enum: [CLIENT, PROVIDER, ADMIN]
+          example: "CLIENT"
+        phone:
+          type: string
+          example: "+1234567890"
+        profile:
+          $ref: '#/components/schemas/UserProfile'
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-01T00:00:00Z"
+
+    UserProfile:
+      type: object
+      properties:
+        bio:
+          type: string
+          example: "Experienced service provider"
+        avatarUrl:
+          type: string
+          example: "https://example.com/avatar.jpg"
+        location:
+          $ref: '#/components/schemas/Location'
+        verified:
+          type: boolean
+          example: true
+        skills:
+          type: array
+          items:
+            type: string
+          example: ["Plumbing", "Electrical"]
+
+    Location:
+      type: object
+      properties:
+        lat:
+          type: number
+          example: 48.8566
+        lng:
+          type: number
+          example: 2.3522
+        city:
+          type: string
+          example: "Paris"
+
+    Service:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "service_123"
+        title:
+          type: string
+          example: "Plumbing Services"
+        description:
+          type: string
+          example: "Professional plumbing services"
+        category:
+          type: string
+          example: "Plumbing"
+        priceMin:
+          type: number
+          example: 50
+        priceMax:
+          type: number
+          example: 200
+        duration:
+          type: integer
+          example: 120
+        photos:
+          type: array
+          items:
+            type: string
+          example: ["https://example.com/photo1.jpg"]
+        isActive:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-01T00:00:00Z"
+        provider:
+          $ref: '#/components/schemas/ServiceProvider'
+
+    ServiceProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "provider_123"
+        name:
+          type: string
+          example: "John Smith"
+        profile:
+          $ref: '#/components/schemas/UserProfile'
+
+    CreateServiceRequest:
+      type: object
+      required:
+        - title
+        - description
+        - category
+        - priceMin
+        - priceMax
+      properties:
+        title:
+          type: string
+          example: "Plumbing Services"
+        description:
+          type: string
+          example: "Professional plumbing services"
+        category:
+          type: string
+          example: "Plumbing"
+        priceMin:
+          type: number
+          example: 50
+        priceMax:
+          type: number
+          example: 200
+        duration:
+          type: integer
+          example: 120
+        photos:
+          type: array
+          items:
+            type: string
+          example: ["https://example.com/photo1.jpg"]
+
+    UpdateServiceRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        priceMin:
+          type: number
+        priceMax:
+          type: number
+        duration:
+          type: integer
+        photos:
+          type: array
+          items:
+            type: string
+
+    ServicesResponse:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "booking_123"
+        serviceId:
+          type: string
+          example: "service_123"
+        clientId:
+          type: string
+          example: "client_123"
+        providerId:
+          type: string
+          example: "provider_123"
+        status:
+          type: string
+          enum: [REQUESTED, ACCEPTED, DECLINED, IN_PROGRESS, COMPLETED, CANCELLED]
+          example: "REQUESTED"
+        scheduledAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:00:00Z"
+        priceAgreed:
+          type: number
+          example: 150
+        clientMessage:
+          type: string
+          example: "I need this service urgently"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-01T00:00:00Z"
+        service:
+          $ref: '#/components/schemas/Service'
+        client:
+          $ref: '#/components/schemas/BookingUser'
+        provider:
+          $ref: '#/components/schemas/BookingUser'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+
+    BookingUser:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "user_123"
+        name:
+          type: string
+          example: "John Doe"
+        profile:
+          $ref: '#/components/schemas/UserProfile'
+
+    CreateBookingRequest:
+      type: object
+      required:
+        - serviceId
+      properties:
+        serviceId:
+          type: string
+          example: "service_123"
+        clientMessage:
+          type: string
+          example: "I need this service urgently"
+        scheduledAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:00:00Z"
+        priceProposition:
+          type: number
+          example: 150
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "message_123"
+        bookingId:
+          type: string
+          example: "booking_123"
+        senderId:
+          type: string
+          example: "user_123"
+        receiverId:
+          type: string
+          example: "user_456"
+        type:
+          type: string
+          enum: [TEXT, IMAGE, FILE]
+          example: "TEXT"
+        body:
+          type: string
+          example: "Hello, when can you start?"
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageAttachment'
+        readAt:
+          type: string
+          format: date-time
+          example: "2024-01-01T00:00:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-01T00:00:00Z"
+        sender:
+          $ref: '#/components/schemas/MessageSender'
+
+    MessageAttachment:
+      type: object
+      properties:
+        url:
+          type: string
+          example: "https://example.com/file.jpg"
+        filename:
+          type: string
+          example: "file.jpg"
+        size:
+          type: integer
+          example: 1024
+
+    MessageSender:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "user_123"
+        name:
+          type: string
+          example: "John Doe"
+
+    SendMessageRequest:
+      type: object
+      required:
+        - body
+      properties:
+        body:
+          type: string
+          example: "Hello, when can you start?"
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageAttachment'
+
+    InitiatePaymentRequest:
+      type: object
+      required:
+        - bookingId
+        - method
+      properties:
+        bookingId:
+          type: string
+          example: "booking_123"
+        method:
+          type: string
+          enum: [MOBILE_MONEY, WALLET]
+          example: "MOBILE_MONEY"
+
+    PaymentResponse:
+      type: object
+      properties:
+        transactionId:
+          type: string
+          example: "txn_123"
+        status:
+          type: string
+          example: "PENDING"
+        message:
+          type: string
+          example: "Payment initiated"
+        externalRef:
+          type: string
+          example: "TXN_123456789"
+
+    UsersResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    StatsResponse:
+      type: object
+      properties:
+        users:
+          $ref: '#/components/schemas/UserStats'
+        services:
+          $ref: '#/components/schemas/ServiceStats'
+        bookings:
+          $ref: '#/components/schemas/BookingStats'
+        transactions:
+          $ref: '#/components/schemas/TransactionStats'
+
+    UserStats:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 1000
+        providers:
+          type: integer
+          example: 200
+        clients:
+          type: integer
+          example: 800
+        active:
+          type: integer
+          example: 950
+
+    ServiceStats:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 500
+
+    BookingStats:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 5000
+        recent:
+          type: array
+          items:
+            $ref: '#/components/schemas/Booking'
+
+    TransactionStats:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 5000
+        revenue:
+          type: number
+          example: 100000
+        platformFee:
+          type: number
+          example: 10000
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        perPage:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 100
+        totalPages:
+          type: integer
+          example: 10
+
+    ErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          example: 400
+        message:
+          type: string
+          example: "Bad request"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-01T00:00:00Z"
+        path:
+          type: string
+          example: "/api/v1/services"
+
